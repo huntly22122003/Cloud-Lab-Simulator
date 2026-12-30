@@ -1,0 +1,11 @@
+.secrets/
+.tmp/
+agent/data/
+*.pem
+backup/
+.ui/
+.ssh/
+id_*
+*.key
+known_hosts
+config.env

@@ -1,0 +1,206 @@
+# Khóa và mật khẩu do setup.sh tạo trên máy ảo, không lưu trong file này. Mã nguồn nằm trong ConfigMap "code" (deploy.sh tạo).
+# ---------- Kho lưu trữ S3 (SeaweedFS, Apache 2.0) ----------
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: storage, namespace: cloudlab}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 15Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: storage, namespace: cloudlab, labels: {app: storage}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: storage}}
+  template:
+    metadata: {labels: {app: storage}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+        - name: storage
+          image: docker.io/chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+          command: [weed]
+          # minFreeSpace: ngừng ghi khi máy ảo còn dưới 5 GB
+          args: [server, -dir=/data, -ip=127.0.0.1, -ip.bind=0.0.0.0, -s3, -s3.port=8333, -s3.port.iceberg=0, -s3.config=/etc/s3/s3.json,
+                 -master.volumeSizeLimitMB=1024, -volume.max=0, -volume.minFreeSpace=5GiB]
+          env: [{name: GOMEMLIMIT, value: 400MiB}]
+          ports: [{name: s3, containerPort: 8333}]
+          readinessProbe: {tcpSocket: {port: s3}, periodSeconds: 5}
+          livenessProbe: {tcpSocket: {port: s3}, periodSeconds: 15, initialDelaySeconds: 60}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 640Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: data, mountPath: /data}, {name: s3, mountPath: /etc/s3, readOnly: true}]
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: storage}}
+        - {name: s3, secret: {secretName: storage}}
+---
+# Cổng S3 cho máy Windows: http://<IP máy ảo>:8333 (chỉ có trong mạng NAT của VMware)
+apiVersion: v1
+kind: Service
+metadata: {name: storage, namespace: cloudlab}
+spec:
+  type: LoadBalancer
+  selector: {app: storage}
+  ports: [{name: s3, port: 8333, targetPort: s3}]
+---
+# ---------- Blockchain: 3 node ngang hàng ----------
+apiVersion: v1
+kind: Service
+metadata: {name: chain, namespace: cloudlab}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: chain}
+  ports: [{name: p2p, port: 7000}, {name: api, port: 8080}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: chain, namespace: cloudlab, labels: {app: chain}}
+spec:
+  serviceName: chain
+  replicas: 3
+  minReadySeconds: 5   # node vừa thay phải nối lại mạng P2P rồi mới thay node tiếp theo
+  podManagementPolicy: Parallel
+  selector: {matchLabels: {app: chain}}
+  template:
+    metadata: {labels: {app: chain}, annotations: {code: CHAIN_HASH}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 5
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+        - name: node
+          image: &node docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          command: [node, --max-old-space-size=128, /app/chain/node.mjs]
+          env:
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: PEER_DOMAIN, value: chain.cloudlab.svc.cluster.local.}
+            - {name: CHAIN_CONFIG, value: /config/chain.json}
+            - {name: KEY_FILE, value: /key.pem}
+            - {name: DATA_DIR, value: /data}
+          ports: [{name: p2p, containerPort: 7000}, {name: api, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /status, port: api}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /status, port: api}, periodSeconds: 10, initialDelaySeconds: 10, timeoutSeconds: 3}
+          resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {memory: 224Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: code, mountPath: /app, readOnly: true}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: keys, mountPath: /key.pem, subPathExpr: $(NODE_NAME).pem, readOnly: true}  # mỗi node chỉ thấy khóa của mình
+      volumes:
+        - {name: config, configMap: {name: chain}}
+        - {name: keys, secret: {secretName: chain-keys}}
+        - {name: code, configMap: {name: code, items: [{key: core.mjs, path: lib/core.mjs}, {key: node.mjs, path: chain/node.mjs}]}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}
+---
+# ---------- Trang quản trị ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: console, namespace: cloudlab, labels: {app: console}}
+spec:
+  replicas: 1
+  strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 1, maxUnavailable: 0}}   # bản mới sẵn sàng rồi mới tắt bản cũ
+  selector: {matchLabels: {app: console}}
+  template:
+    metadata: {labels: {app: console}, annotations: {code: CONSOLE_HASH}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+        - name: console
+          image: docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          command: [node, --max-old-space-size=160, /app/cloud/server.mjs]
+          env:
+            - {name: CHAIN_CONFIG, value: /config/chain.json}
+            - {name: KEY_FILE, value: /keys/console.pem}
+            - {name: S3_ENDPOINT, value: 'http://storage:8333'}
+            - {name: S3_BUCKET, value: lab}
+            - {name: UI_DIR, value: /ui}
+            - {name: CHAIN_NODES, value: 'http://chain-0.chain:8080,http://chain-1.chain:8080,http://chain-2.chain:8080'}
+          envFrom: [{secretRef: {name: console}}]
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 2}
+          lifecycle: {preStop: {sleep: {seconds: 5}}}   # đợi Traefik thôi gửi khách sang bản cũ
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, initialDelaySeconds: 10, timeoutSeconds: 3}
+          resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: code, mountPath: /app, readOnly: true}
+            - {name: ui, mountPath: /ui, readOnly: true}   # đổi giao diện không cần khởi động lại
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: keys, mountPath: /keys, readOnly: true}
+      volumes:
+        - {name: config, configMap: {name: chain}}
+        - {name: keys, secret: {secretName: console-key}}
+        - {name: ui, configMap: {name: ui}}
+        - name: code
+          configMap:
+            name: code
+            items: [{key: core.mjs, path: lib/core.mjs}, {key: follow.mjs, path: lib/follow.mjs}, {key: s3.mjs, path: lib/s3.mjs}, {key: server.mjs, path: cloud/server.mjs}, {key: vault.mjs, path: cloud/vault.mjs}, {key: http.mjs, path: cloud/http.mjs}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: console, namespace: cloudlab}
+spec:
+  selector: {app: console}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: slash, namespace: cloudlab}
+spec: {redirectRegex: {regex: '^(https?://[^/]+/cloud)$', replacement: '${1}/'}}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: strip, namespace: cloudlab}
+spec: {stripPrefix: {prefixes: [/cloud]}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: console
+  namespace: cloudlab
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: cloudlab-slash@kubernetescrd,cloudlab-strip@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths: [{path: /cloud, pathType: Prefix, backend: {service: {name: console, port: {name: http}}}}]
+---
+# ---------- Tường lửa trong cluster: chỉ mở đúng cổng cần dùng ----------
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: storage, namespace: cloudlab}
+spec:
+  podSelector: {matchLabels: {app: storage}}
+  policyTypes: [Ingress]
+  ingress: [{ports: [{port: 8333}]}]   # các cổng quản trị không có mật khẩu của SeaweedFS bị chặn
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: chain, namespace: cloudlab}
+spec:
+  podSelector: {matchLabels: {app: chain}}
+  policyTypes: [Ingress]
+  ingress:
+    - {from: [{podSelector: {matchLabels: {app: chain}}}], ports: [{port: 7000}]}
+    - {from: [{podSelector: {matchLabels: {app: console}}}], ports: [{port: 8080}]}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: console, namespace: cloudlab}
+spec:
+  podSelector: {matchLabels: {app: console}}
+  policyTypes: [Ingress]
+  ingress: [{from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}], ports: [{port: 8080}]}]

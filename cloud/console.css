@@ -1,0 +1,179 @@
+:root { 
+  color-scheme: light dark;
+  --bg: #f1f3f6; --panel: #fff; --head: #f7f8fa; --ink: #17202b; --dim: #55616f; --line: #d3d9e0;
+  --accent: #0a5fc2; --accent-soft: #e6effa; --on: #fff; --top: #18222f; --top-ink: #e8edf3; --brand: #f39a2d;
+  --ok: #14703a; --ok-bg: #e2f3e8; --warn: #805000; --warn-bg: #fdf0d5; --bad: #b3231b; --bad-bg: #fce8e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10151b; --panel: #19212a; --head: #1f2832; --ink: #e4e9ef; --dim: #9aa7b5; --line: #323e4b;
+    --accent: #7db2ff; --accent-soft: #1d3049; --on: #0f1720; --top: #0b1016; --top-ink: #e8edf3;
+    --ok: #7bd39a; --ok-bg: #17301f; --warn: #f0c063; --warn-bg: #352a12; --bad: #ff9d94; --bad-bg: #3d1c1a;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0 }
+h1 { font-size: 22px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere }
+h2 { font-size: 16px; font-weight: 600 }
+h3 { font-size: 14px; font-weight: 600 }
+a { color: var(--accent) }
+code { font: 13px/1.5 ui-monospace, Consolas, "Cascadia Mono", monospace; overflow-wrap: anywhere }
+code.short { white-space: nowrap }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.dim { color: var(--dim) }
+.bad { color: var(--bad) }
+
+/* Nút và ô nhập */
+.btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; padding: 5px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--accent) }
+.btn:hover { background: var(--accent-soft) }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on) }
+.btn.primary:hover { filter: brightness(1.1) }
+.btn.danger { color: var(--bad) }
+.btn.danger:hover { background: var(--bad-bg) }
+.btn.danger.solid { background: var(--bad); border-color: var(--bad); color: var(--on) }
+.btn:disabled { opacity: .5; cursor: not-allowed; filter: none }
+.btn svg.i { width: 16px; height: 16px }
+input { font: inherit; font-weight: 400; color: inherit; width: 100%; padding: 7px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px }
+input[type=checkbox] { width: auto }
+label { display: grid; gap: 4px; font-weight: 600 }
+label.check { display: flex; align-items: center; gap: 8px; font-weight: 400 }
+
+/* Khung trang */
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; background: var(--top); color: var(--top-ink) }
+.top a, .top button, .top summary { color: inherit }
+.top :focus-visible { outline-color: var(--brand) }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; text-decoration: none; margin-right: auto }
+.brand img { width: 26px; height: 26px }
+.topbtn { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px; background: none; border: 0; font: inherit; text-decoration: none; cursor: pointer }
+.topbtn:hover { background: #ffffff1a }
+.count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: #d5362b; color: #fff; font-size: 12px; font-weight: 600; text-align: center }
+#menu { display: none; padding: 0 6px }
+.me { position: relative }
+.me summary { list-style: none }
+.me summary::-webkit-details-marker { display: none }
+.me > div { position: absolute; right: 0; top: 48px; min-width: 200px; padding: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 0 0 4px 4px; box-shadow: 0 6px 16px #0003 }
+.me > div > * { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px; background: none; border: 0; font: inherit; color: var(--ink); text-decoration: none; text-align: left; cursor: pointer }
+.me > div > *:hover { background: var(--accent-soft) }
+.frame { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 48px) }
+nav { background: var(--panel); border-right: 1px solid var(--line); padding: 12px 0 }
+nav > div { position: sticky; top: 60px }
+nav h2 { font-size: 12px; color: var(--dim); padding: 16px 16px 4px }
+nav a { display: flex; align-items: center; gap: 10px; padding: 7px 16px; color: var(--ink); text-decoration: none; border-left: 3px solid transparent }
+nav a:hover { background: var(--head) }
+nav a[aria-current] { background: var(--accent-soft); border-left-color: var(--accent); color: var(--accent); font-weight: 600 }
+nav a .count { margin-left: auto }
+main { padding: 20px 24px 48px; min-width: 0 }
+main > div { max-width: 1280px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) }
+.crumb { font-size: 13px; color: var(--dim) }
+.title { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; justify-content: space-between }
+.title > div:first-child { flex: 1 1 320px }
+.title p { color: var(--dim); max-width: 75ch; margin-top: 2px }
+.acts { display: flex; flex-wrap: wrap; gap: 8px }
+
+/* Thông báo */
+.note { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid; border-radius: 4px }
+.note.bad { background: var(--bad-bg); border-color: var(--bad); color: var(--ink) }
+.note.bad > svg { color: var(--bad) }
+.note.warn { background: var(--warn-bg); border-color: var(--warn) }
+.note.warn > svg { color: var(--warn) }
+.note > div { flex: 1; min-width: 0 }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--head); color: var(--dim) }
+.pill svg.i { width: 14px; height: 14px; stroke-width: 2.4 }
+.pill.ok { background: var(--ok-bg); color: var(--ok) }
+.pill.warn { background: var(--warn-bg); color: var(--warn) }
+.pill.bad { background: var(--bad-bg); color: var(--bad) }
+
+/* Bảng và khối nội dung */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; min-width: 0; overflow-x: auto }
+.panel > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-bottom: 1px solid var(--line) }
+.panel > header h2 { margin-right: auto }
+.panel > header input { width: 260px; max-width: 100% }
+.panel > .in { padding: 14px }
+.empty { padding: 32px 16px; text-align: center; color: var(--dim) }
+.empty .btn { margin-top: 12px }
+table { width: 100%; border-collapse: collapse }
+th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); background: var(--head); white-space: nowrap }
+th, td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: middle }
+tbody tr:last-child td { border-bottom: 0 }
+tbody tr:hover { background: var(--head) }
+td.name { overflow-wrap: anywhere; min-width: 160px }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+td.nowrap { white-space: nowrap }
+td .acts { justify-content: flex-end; flex-wrap: nowrap }
+td .btn { padding: 3px 10px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); background: var(--panel); border: 1px solid var(--line); border-radius: 4px }
+.stats > * { padding: 12px 16px; color: inherit; text-decoration: none; box-shadow: 1px 1px 0 var(--line) }
+.stats > a:hover { background: var(--accent-soft) }
+.stats span { display: block; color: var(--dim) }
+.stats strong { display: block; font-size: 22px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums }
+.stats small { font-size: 13px; color: var(--dim) }
+.two, .stack { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) }
+.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start }
+dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px }
+dl.facts dt { color: var(--dim) }
+meter { width: 100%; height: 14px }
+.view img { display: block; max-width: 100%; max-height: 460px; margin: auto }
+.view pre { margin: 0; max-height: 460px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Consolas, monospace }
+
+/* Dấu vết chuyển giao */
+.trail { list-style: none; display: grid }
+.trail li { position: relative; padding: 0 0 20px 40px }
+.trail li::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--line) }
+.trail li:last-child { padding-bottom: 0 }
+.trail li:last-child::before { display: none }
+.trail .mark { position: absolute; left: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--head); color: var(--dim) }
+.trail .mark svg { width: 16px; height: 16px }
+.trail .mark.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok) }
+.trail .mark.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad) }
+.trail h3 { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-height: 28px }
+.trail p { color: var(--dim) }
+
+/* Hộp thoại, thông báo nhanh */
+dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); box-shadow: 0 16px 48px #0006 }
+dialog.wide { width: min(960px, calc(100vw - 32px)) }
+dialog::backdrop { background: #0b1016a6 }
+dialog h2 { display: flex; gap: 8px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+dialog .in { padding: 16px 18px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+dialog ul { padding-left: 20px; display: grid; gap: 4px }
+dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--head) }
+dialog.alarm { border: 2px solid var(--bad) }
+dialog.alarm h2 { background: var(--bad); color: var(--on) }
+.msg:empty { display: none }
+#toasts { position: fixed; right: 16px; bottom: 16px; z-index: 9; display: grid; gap: 8px; max-width: min(420px, calc(100vw - 32px)) }
+.toast { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 4px; border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--panel); box-shadow: 0 6px 20px #0003; overflow-wrap: anywhere }
+.toast.ok { border-left-color: var(--ok) }
+.toast.bad { border-left-color: var(--bad) }
+.toast button { margin-left: auto; padding: 0; border: 0; background: none; color: var(--dim); cursor: pointer }
+
+/* Trang đăng nhập */
+.login { min-height: 100vh; display: grid; grid-template-rows: 48px 1fr }
+.login main { display: grid; place-items: start center; padding: 9vh 16px 40px }
+.card { width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line) }
+.tabs button { padding: 13px 8px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dim); font: inherit; font-weight: 600; cursor: pointer }
+.tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent) }
+.card form { display: grid; gap: 16px; padding: 22px }
+.card .btn { justify-content: center; padding: 9px }
+.card small { font-weight: 400; color: var(--dim) }
+
+@media (max-width: 860px) {
+  #menu { display: flex }
+  .frame { grid-template-columns: minmax(0, 1fr) }
+  nav { position: fixed; inset: 48px auto 0 0; width: 260px; z-index: 4; overflow-y: auto; display: none }
+  nav.open { display: block; box-shadow: 0 0 32px #0006 }
+  nav > div { position: static }
+  main { padding: 16px 16px 48px }
+  .two { grid-template-columns: minmax(0, 1fr) }
+  .hide-s { display: none }
+  thead { display: none }
+  tbody tr { display: grid; gap: 4px; padding: 12px 14px; border-bottom: 1px solid var(--line) }
+  tbody tr:last-child { border-bottom: 0 }
+  td, td.num { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 0; border: 0; text-align: left; white-space: normal; place-items: start }
+  td::before { content: attr(data-label); color: var(--dim) }
+  td:has(> .acts) { grid-template-columns: minmax(0, 1fr); margin-top: 6px }
+  td:has(> .acts)::before { display: none }
+  td .acts { flex-wrap: wrap }
+}

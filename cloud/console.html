@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Lab</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="console.css">
+<body>
+<header class="top">
+  <button id="menu" class="topbtn" type="button" aria-label="Mở menu" aria-controls="side" aria-expanded="false"></button>
+  <a class="brand" href="#/"><img src="icon.svg" alt="">Cloud Lab</a>
+  <a id="bell" class="topbtn" href="#/canh-bao"></a>
+  <details id="me" class="me"><summary class="topbtn"></summary><div></div></details>
+</header>
+<div class="frame">
+  <nav id="side" aria-label="Menu chính"><div></div></nav>
+  <main id="main"><div><p class="dim">Đang tải…</p></div></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script src="console.js"></script>
+</body>
+</html>

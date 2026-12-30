@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập - Cloud Lab</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="console.css">
+<body class="login">
+<header class="top"><span class="brand"><img src="icon.svg" alt="">Cloud Lab</span></header>
+<main>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button id="tab-login" type="button" role="tab" aria-selected="true" aria-controls="form">Đăng nhập</button>
+      <button id="tab-new" type="button" role="tab" aria-selected="false" aria-controls="form">Tạo tài khoản</button>
+    </div>
+    <form id="form" role="tabpanel" aria-labelledby="tab-login">
+      <label>Tên tài khoản
+        <input name="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" autofocus required>
+        <small class="new" hidden>2 đến 20 chữ thường không dấu hoặc số</small>
+      </label>
+      <label>Mật khẩu
+        <input name="password" type="password" autocomplete="current-password" maxlength="200" required>
+        <small class="new" hidden>Ít nhất 8 ký tự. Quên mật khẩu thì không ai khôi phục được, kể cả admin.</small>
+      </label>
+      <label class="new" hidden>Nhập lại mật khẩu
+        <input name="again" type="password" autocomplete="new-password" maxlength="200" disabled required>
+      </label>
+      <label class="check"><input id="see" type="checkbox">Hiện mật khẩu</label>
+      <button id="go" class="btn primary">Đăng nhập</button>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</main>
+<script src="login.js"></script>
+</body>
+</html>
